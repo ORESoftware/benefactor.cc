@@ -161,14 +161,11 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
           <a href={sectionHref('contact')} class="btn btn--primary nav__cta" id="nav-contact">Get Started</a>
         </div>
 
-        <label class="nav__theme">
-          Theme
-          <select id="theme-picker" disabled>
-            <option value="light">Light</option>
-            <option value="medium" selected>Medium</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
+        <select id="theme-picker" class="nav__theme" aria-label="Theme" disabled>
+          <option value="light">Light Theme</option>
+          <option value="medium" selected>Medium Theme</option>
+          <option value="dark">Dark Theme</option>
+        </select>
         <button class="nav__mobile-toggle" id="nav-toggle" aria-label="Toggle navigation">
           <span></span>
           <span></span>
@@ -346,17 +343,9 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
       }
 
       .nav__theme {
-        display: grid;
-        gap: 2px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1.1;
-        color: var(--bf-text-secondary);
-      }
-
-      .nav__theme select {
         font: inherit;
         font-size: 0.875rem;
+        font-weight: 600;
         color: var(--bf-text-primary);
         background-color: var(--bf-surface);
         border: 1px solid var(--bf-control-border);
