@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { teamMembers } from '../data/team';
+import IndustryShowcase from '../components/IndustryShowcase.astro';
 import '../styles/global.css';
 
 const stats = [
@@ -507,6 +508,8 @@ const withBase = (path = '') => `${baseUrl}${path}`.replace(/\/{2,}/g, '/');
       </div>
     </div>
   </section>
+
+  <IndustryShowcase />
 
   <section class="cta section bg-radial-navy" id="contact">
     <div class="container">

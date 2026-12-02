@@ -1,0 +1,48 @@
+---
+const industries = [
+  { name: 'Roofing companies', focus: 'Inspection and estimate requests', path: 'M3 12 12 4l9 8M5 11v9h14v-9M9 20v-5h6v5' },
+  { name: 'Plumbing companies', focus: 'Local service and emergency calls', path: 'M7 3v7a4 4 0 0 0 4 4h3v6M3 3h8M10 20h8M14 14h3a4 4 0 0 0 4-4V7M17 7h4' },
+  { name: 'Pest control services', focus: 'Recurring service inquiries', path: 'M12 8c-4 0-6 3-6 6s2 6 6 6 6-3 6-6-2-6-6-6ZM9 8V6a3 3 0 0 1 6 0v2M6 11 3 9M6 15H3M7 18l-3 3M18 11l3-2M18 15h3M17 18l3 3M12 8v12' },
+  { name: 'Dental practices', focus: 'New-patient appointment inquiries', path: 'M12 5c-3-3-8-2-8 3 0 3 2 5 3 9 1 5 3 5 4 0l1-3 1 3c1 5 3 5 4 0 1-4 3-6 3-9 0-5-5-6-8-3Z' },
+  { name: 'Medical tourism clinics', focus: 'Mexico · Cross-border inquiries', path: 'M3 5h18v14H3zM12 8v8M8 12h8' },
+  { name: 'Canadian ski resorts', focus: 'Seasonal demand and bookings', path: 'm2 20 7-11 4 6 3-4 6 9H2ZM6 14l3-5 3 5M18 3v5M15.5 4.5l5 2M20.5 4.5l-5 2' },
+  { name: 'Aspen resorts', focus: 'Colorado · Luxury travel inquiries', path: 'm3 19 9-14 9 14H3ZM8 11l4 3 4-3M5 22h14' },
+  { name: 'New York City venues', focus: 'Private events and group bookings', path: 'M3 21V9h6v12M9 21V3h6v18M15 21V12h6v9M1 21h22M11 7h2M11 11h2M11 15h2M5 13h2M17 16h2' },
+  { name: 'California law firms', focus: 'Qualified consultation requests', path: 'M12 3v17M6 21h12M4 7h16M6 7l-4 8h8L6 7ZM18 7l-4 8h8l-4-8Z' },
+  { name: 'Manufacturing sales', focus: 'B2B RFQs and distributor pipeline', path: 'M3 21V9l6 4V9l6 4V4h5l1 17H3ZM7 17h2M12 17h2M17 17h2' },
+];
+---
+<section class="section industry-showcase" id="industries" aria-labelledby="industry-showcase-heading">
+  <div class="container">
+    <header class="industry-showcase__header">
+      <span class="badge">Industry focus</span>
+      <h2 id="industry-showcase-heading">Growth systems for <span class="gradient-text">real-world businesses</span></h2>
+      <p>From local service inquiries to destination bookings and industrial sales, these are examples of the markets our search, paid media, and automation services are designed for.</p>
+    </header>
+    <ul class="industry-showcase__grid" role="list">
+      {industries.map((industry) => (
+        <li class="industry-showcase__tile">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d={industry.path} />
+          </svg>
+          <h3>{industry.name}</h3>
+          <p>{industry.focus}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+<style>
+  .industry-showcase { border-top: 1px solid var(--bf-border); }
+  .industry-showcase__header { text-align: center; max-width: 720px; margin: 0 auto var(--space-3xl); }
+  .industry-showcase__header h2 { margin-top: var(--space-md); }
+  .industry-showcase__header p { margin-top: var(--space-md); }
+  .industry-showcase__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); list-style: none; padding: 0; margin: 0; }
+  .industry-showcase__tile { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--space-sm); padding: var(--space-xl) var(--space-md); background: var(--bf-surface); border: 1px solid var(--bf-border); border-radius: var(--radius-lg); }
+  .industry-showcase__tile svg { color: var(--bf-red); flex-shrink: 0; }
+  .industry-showcase__tile h3 { color: var(--bf-text-primary); font-size: 1rem; line-height: 1.4; }
+  .industry-showcase__tile p { color: var(--bf-text-secondary); font-size: 0.84rem; line-height: 1.5; }
+  @media (max-width: 1000px) { .industry-showcase__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .industry-showcase__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 360px) { .industry-showcase__grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
