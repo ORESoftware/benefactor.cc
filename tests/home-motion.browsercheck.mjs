@@ -217,8 +217,12 @@ try {
   }
   await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 480, deviceScaleFactor: 1, mobile: false });
   await eventually(() => evaluate('innerWidth === 320'), 'compact navigation viewport');
+  // Let the resize-triggered matchMedia change and layout settle before input.
+  await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+  await eventually(() => evaluate("matchMedia('(max-width: 1200px)').matches && document.querySelector('#nav-toggle').getAttribute('aria-expanded') === 'false' && getComputedStyle(document.querySelector('#nav-toggle')).display !== 'none'"), 'stable compact disclosure');
   await evaluate("document.querySelector('#nav-toggle').focus()");
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  assert.equal(await evaluate("document.activeElement.id"), 'nav-toggle', 'keyboard target receives focus');
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await eventually(() => evaluate("document.querySelector('#nav-toggle').getAttribute('aria-expanded') === 'true' && document.activeElement === document.querySelector('#nav-links a')"), 'keyboard opens navigation and focuses first link');
   const menu = await evaluate("(() => { const r = document.querySelector('#nav-links').getBoundingClientRect(); return { bottom: r.bottom, top: r.top }; })()");
