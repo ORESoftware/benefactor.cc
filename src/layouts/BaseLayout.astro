@@ -139,7 +139,7 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
     <script type="module" src={chatComponentUrl}></script>
     <nav class="nav" id="main-nav">
       <div class="nav__inner container">
-        <a href={withBase()} class="nav__logo" id="nav-logo">
+        <a href={withBase()} class="nav__logo" id="nav-logo" aria-label="Benefactor Marketing — home">
           <img
             src={withBase('benefactor-logo.png')}
             alt=""
@@ -166,7 +166,7 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
           <option value="medium" selected>Medium Theme</option>
           <option value="dark">Dark Theme</option>
         </select>
-        <button class="nav__mobile-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <button type="button" class="nav__mobile-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-controls="nav-links" aria-expanded="false">
           <span></span>
           <span></span>
           <span></span>
@@ -455,7 +455,16 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
         opacity: 0.8;
       }
 
-      @media (max-width: 1080px) {
+      @media (max-width: 1200px) {
+        .nav__inner {
+          gap: var(--space-sm);
+        }
+
+        .nav__theme {
+          margin-inline-start: auto;
+          min-height: 44px;
+          max-width: 100%;
+        }
         .nav__links {
           display: none;
         }
@@ -474,6 +483,8 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
           border-radius: var(--radius-lg);
           background: var(--bf-surface);
           box-shadow: var(--shadow-lg);
+          max-height: calc(100dvh - var(--nav-height) - 2rem);
+          overflow-y: auto;
         }
 
         .nav__logo-image--header {
@@ -482,6 +493,10 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
 
         .nav__mobile-toggle {
           display: flex;
+          flex: 0 0 44px;
+          min-height: 44px;
+          align-items: center;
+          justify-content: center;
         }
 
         .footer__top {
@@ -498,6 +513,21 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
           flex-direction: column;
           gap: var(--space-sm);
           text-align: center;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .nav__inner {
+          padding-inline: var(--space-sm);
+        }
+
+        .nav__logo-image--header {
+          width: 40px;
+        }
+
+        /* The link retains its accessible name when the wordmark is hidden. */
+        .nav__inner .nav__brand-name {
+          display: none;
         }
       }
     </style>
@@ -519,9 +549,37 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
       const toggle = document.getElementById('nav-toggle');
       const links = document.getElementById('nav-links');
       if (toggle && links) {
-        toggle.addEventListener('click', () => {
-          links.classList.toggle('nav__links--open');
+        const mobile = window.matchMedia('(max-width: 1200px)');
+        const setOpen = (open: boolean) => {
+          links.classList.toggle('nav__links--open', open);
+          toggle.setAttribute('aria-expanded', String(open));
+        };
+        const activate = (keyboard: boolean) => {
+          const open = toggle.getAttribute('aria-expanded') !== 'true';
+          setOpen(open);
+          // Keyboard activation must not leave the revealed links behind the tab cursor.
+          if (open && keyboard) links.querySelector('a')?.focus();
+        };
+        toggle.addEventListener('click', (event) => activate(event.detail === 0));
+        toggle.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (!event.repeat) activate(true);
+          }
         });
+        links.addEventListener('click', (event) => {
+          if (mobile.matches && event.target instanceof Element && event.target.closest('a')) {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+        mobile.addEventListener('change', () => setOpen(false));
       }
     </script>
   </body>
