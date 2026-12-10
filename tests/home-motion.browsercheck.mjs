@@ -234,6 +234,31 @@ try {
   await eventually(() => evaluate("location.pathname === '/contact/' && document.querySelector('#theme-picker')?.value === 'dark' && document.documentElement.dataset.theme === 'dark'"), 'stored theme on contact');
   console.log('PASS header: 15 viewport/theme combinations, keyboard disclosure and cross-route persistence');
 
+
+  await send('Page.navigate', { url: `http://127.0.0.1:${port}/quote/` });
+  await eventually(() => evaluate("location.pathname === '/quote/' && document.querySelector('#theme-picker')?.value === 'dark' && !document.querySelector('#theme-picker')?.disabled"), 'quote route theme');
+  const quote = await evaluate(`(() => {
+    const form = document.querySelector('[data-quote-form]');
+    return {
+      disabled: form.querySelector('button[type="submit"]').disabled,
+      sitekey: form.querySelector('[data-turnstile-container]').dataset.sitekey,
+      status: form.querySelector('[data-quote-status]').textContent,
+      fallback: !!form.querySelector('a[href="mailto:hello@benefactor.cc"]'),
+      tiers: [...document.querySelectorAll('[data-tier-link]')].map(a => a.dataset.tierLink)
+    };
+  })()`);
+  assert.equal(quote.disabled, true);
+  assert.equal(quote.sitekey, '');
+  assert.match(quote.status, /not enabled yet/);
+  assert.equal(quote.fallback, true);
+  assert.deepEqual(quote.tiers, ['diagnostic','launch','build','scale','embedded']);
+  for (const tier of quote.tiers) {
+    await evaluate(`document.querySelector('[data-tier-link="' + ${JSON.stringify(tier)} + '"]').click()`);
+    assert.equal(await evaluate("document.querySelector('select[name=tier]').value"), tier);
+    assert.equal(await evaluate("location.hash"), '#quote-form');
+  }
+  console.log('PASS quote route: default-off intake, human fallback, five tier links and persistent theme');
+
   console.log(`PASS Chromium motion smoke: responsive, reduced-motion teardown/restart, content visible; bundle ${bytes} bytes`);
 } finally {
   socket?.close();
