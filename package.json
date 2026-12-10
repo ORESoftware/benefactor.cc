@@ -30,5 +30,9 @@
       "typescript-eslint": ">=8 (optional; without it .ts files are skipped)"
     },
     "install": "npm i -g eslint typescript-eslint"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "css-select": "7.0.0"
   }
 }
