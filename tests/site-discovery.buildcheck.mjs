@@ -64,3 +64,33 @@ test('robots.txt points Google to production sitemap', async () => {
   assert.equal((await readFile(join(root, 'CNAME'), 'utf8')).trim(), 'benefactor.cc');
   await readFile(join(root, '.nojekyll'));
 });
+
+test('every indexed page ships the shared accessible three-theme header', async () => {
+  const xml = await readFile(join(root, 'sitemap.xml'), 'utf8');
+  const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+  assert.ok(urls.length > 0);
+  for (const url of urls) {
+    const parsed = new URL(url);
+    assert.equal(parsed.origin, new URL(site).origin);
+    const route = parsed.pathname.slice(1);
+    const html = await readFile(join(root, route, 'index.html'), 'utf8');
+    const context = ' on ' + url;
+    assert.match(html, /<html\b[^>]*\bdata-theme="medium"/i, 'wrong default' + context);
+    const pickers = [...html.matchAll(/<select\b[^>]*\bid="theme-picker"[^>]*>[\s\S]*?<\/select>/gi)];
+    assert.equal(pickers.length, 1, 'missing or duplicate theme picker' + context);
+    const picker = pickers[0][0];
+    assert.match(picker, /aria-label="Theme"/, 'missing accessible picker name' + context);
+    const options = [...picker.matchAll(/<option\b([^>]*)>/gi)];
+    assert.deepEqual(options.map(o => o[1].match(/\bvalue="([^"]+)"/)?.[1]), ['light','medium','dark'], 'theme options' + context);
+    assert.deepEqual(options.filter(o => /\sselected(?:\s|$|=)/.test(o[1])).map(o => o[1].match(/\bvalue="([^"]+)"/)?.[1]), ['medium'], 'selected theme' + context);
+    const toggle = [...html.matchAll(/<button\b[^>]*\bid="nav-toggle"[^>]*>/gi)];
+    assert.equal(toggle.length, 1, 'navigation toggle count' + context);
+    assert.match(toggle[0][0], /\baria-controls="nav-links"/, 'disclosure target' + context);
+    assert.match(toggle[0][0], /\baria-expanded="false"/, 'initial disclosure state' + context);
+    assert.match(toggle[0][0], /\baria-label="[^"]+"/, 'disclosure name' + context);
+    assert.equal([...html.matchAll(/\bid="nav-links"/g)].length, 1, 'disclosure target count' + context);
+    assert.match(html, /<meta\b[^>]*\bname="theme-color"[^>]*\bcontent="#e3e5e8"/i, 'default theme color' + context);
+    assert.match(html, /benefactor-theme/, 'theme preference script' + context);
+  }
+  console.log('SITEWIDE_THEME_BUILD_PASS pages=' + urls.length);
+});
