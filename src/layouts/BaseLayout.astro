@@ -554,8 +554,17 @@ const securityPolicy = `default-src 'self'; base-uri 'self'; object-src 'none'; 
           links.classList.toggle('nav__links--open', open);
           toggle.setAttribute('aria-expanded', String(open));
         };
-        toggle.addEventListener('click', () => {
-          setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+        toggle.addEventListener('click', (event) => {
+          const open = toggle.getAttribute('aria-expanded') !== 'true';
+          setOpen(open);
+          // Keyboard activation must not leave the revealed links behind the tab cursor.
+          if (open && event.detail === 0) links.querySelector('a')?.focus();
+        });
+        links.addEventListener('click', (event) => {
+          if (mobile.matches && event.target instanceof Element && event.target.closest('a')) {
+            setOpen(false);
+            toggle.focus();
+          }
         });
         document.addEventListener('keydown', (event) => {
           if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
