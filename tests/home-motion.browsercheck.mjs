@@ -217,8 +217,12 @@ try {
   }
   await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 480, deviceScaleFactor: 1, mobile: false });
   await eventually(() => evaluate('innerWidth === 320'), 'compact navigation viewport');
+  // Let the resize-triggered matchMedia change and layout settle before input.
+  await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+  await eventually(() => evaluate("matchMedia('(max-width: 1200px)').matches && document.querySelector('#nav-toggle').getAttribute('aria-expanded') === 'false' && getComputedStyle(document.querySelector('#nav-toggle')).display !== 'none'"), 'stable compact disclosure');
   await evaluate("document.querySelector('#nav-toggle').focus()");
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  assert.equal(await evaluate("document.activeElement.id"), 'nav-toggle', 'keyboard target receives focus');
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await eventually(() => evaluate("document.querySelector('#nav-toggle').getAttribute('aria-expanded') === 'true' && document.activeElement === document.querySelector('#nav-links a')"), 'keyboard opens navigation and focuses first link');
   const menu = await evaluate("(() => { const r = document.querySelector('#nav-links').getBoundingClientRect(); return { bottom: r.bottom, top: r.top }; })()");
@@ -229,6 +233,31 @@ try {
   await send('Page.navigate', { url: `http://127.0.0.1:${port}/contact/` });
   await eventually(() => evaluate("location.pathname === '/contact/' && document.querySelector('#theme-picker')?.value === 'dark' && document.documentElement.dataset.theme === 'dark'"), 'stored theme on contact');
   console.log('PASS header: 15 viewport/theme combinations, keyboard disclosure and cross-route persistence');
+
+
+  await send('Page.navigate', { url: `http://127.0.0.1:${port}/quote/` });
+  await eventually(() => evaluate("location.pathname === '/quote/' && document.querySelector('#theme-picker')?.value === 'dark' && !document.querySelector('#theme-picker')?.disabled"), 'quote route theme');
+  const quote = await evaluate(`(() => {
+    const form = document.querySelector('[data-quote-form]');
+    return {
+      disabled: form.querySelector('button[type="submit"]').disabled,
+      sitekey: form.querySelector('[data-turnstile-container]').dataset.sitekey,
+      status: form.querySelector('[data-quote-status]').textContent,
+      fallback: !!form.querySelector('a[href="mailto:hello@benefactor.cc"]'),
+      tiers: [...document.querySelectorAll('[data-tier-link]')].map(a => a.dataset.tierLink)
+    };
+  })()`);
+  assert.equal(quote.disabled, true);
+  assert.equal(quote.sitekey, '');
+  assert.match(quote.status, /not enabled yet/);
+  assert.equal(quote.fallback, true);
+  assert.deepEqual(quote.tiers, ['diagnostic','launch','build','scale','embedded']);
+  for (const tier of quote.tiers) {
+    await evaluate(`document.querySelector('[data-tier-link="' + ${JSON.stringify(tier)} + '"]').click()`);
+    assert.equal(await evaluate("document.querySelector('select[name=tier]').value"), tier);
+    assert.equal(await evaluate("location.hash"), '#quote-form');
+  }
+  console.log('PASS quote route: default-off intake, human fallback, five tier links and persistent theme');
 
   console.log(`PASS Chromium motion smoke: responsive, reduced-motion teardown/restart, content visible; bundle ${bytes} bytes`);
 } finally {
