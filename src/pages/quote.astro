@@ -3,7 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { quoteTiers } from '../data/quoteTiers';
 import '../styles/global.css';
 
-const turnstileSiteKey = import.meta.env.PUBLIC_BENEFACTOR_TURNSTILE_SITE_KEY;
+// A public site key alone must not enable intake before the backend release gates pass.
+const quoteSubmissionsEnabled = import.meta.env.PUBLIC_BENEFACTOR_QUOTE_SUBMISSIONS_ENABLED === 'true';
+const turnstileSiteKey = quoteSubmissionsEnabled ? import.meta.env.PUBLIC_BENEFACTOR_TURNSTILE_SITE_KEY : undefined;
 ---
 
 <BaseLayout
@@ -132,7 +134,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_BENEFACTOR_TURNSTILE_SITE_KEY;
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
-      if (!(challengeField instanceof HTMLInputElement) || !challengeField.value) {
+      if (!(verification instanceof HTMLElement) || !verification.dataset.sitekey || !(challengeField instanceof HTMLInputElement) || !challengeField.value) {
         if (status) status.textContent = 'Complete verification before submitting.';
         return;
       }
