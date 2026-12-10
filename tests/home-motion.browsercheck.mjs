@@ -188,6 +188,48 @@ try {
   await send('Page.navigate', { url: `http://127.0.0.1:${port}/blogs/` });
   await eventually(() => evaluate("location.pathname === '/blogs/' && document.querySelector('#theme-picker')?.value === 'dark' && document.documentElement.dataset.theme === 'dark'"), 'stored theme on the blog');
 
+
+  // Exercise real layout geometry, not just body scrollWidth (overflow-x is hidden).
+  for (const width of [320, 375, 768, 1200, 1280]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 640, deviceScaleFactor: 1, mobile: false });
+    await eventually(() => evaluate('innerWidth === ' + width), 'header viewport ' + width);
+    for (const theme of ['light', 'medium', 'dark']) {
+      const geometry = await evaluate(`(() => {
+        const picker = document.querySelector('#theme-picker');
+        picker.value = ${JSON.stringify(theme)};
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+        const elements = ['#nav-logo', '#theme-picker', '#nav-toggle', '#nav-links']
+          .map(selector => document.querySelector(selector))
+          .filter(el => getComputedStyle(el).display !== 'none')
+          .map(el => ({ id: el.id, left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right, height: el.getBoundingClientRect().height }));
+        return { elements, theme: document.documentElement.dataset.theme, width: innerWidth };
+      })()`);
+      assert.equal(geometry.theme, theme);
+      for (const el of geometry.elements) {
+        assert.ok(el.left >= -1 && el.right <= width + 1, theme + ' ' + width + ' overflow: ' + JSON.stringify(el));
+        if (width <= 1200 && ['theme-picker','nav-toggle'].includes(el.id)) assert.ok(el.height >= 44);
+      }
+      const sorted = geometry.elements.sort((a, b) => a.left - b.left);
+      for (let i = 1; i < sorted.length; i++) {
+        assert.ok(sorted[i].left >= sorted[i-1].right - 1, theme + ' ' + width + ' header overlap: ' + JSON.stringify(sorted));
+      }
+    }
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 480, deviceScaleFactor: 1, mobile: false });
+  await eventually(() => evaluate('innerWidth === 320'), 'compact navigation viewport');
+  await evaluate("document.querySelector('#nav-toggle').focus()");
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await eventually(() => evaluate("document.querySelector('#nav-toggle').getAttribute('aria-expanded') === 'true' && document.activeElement === document.querySelector('#nav-links a')"), 'keyboard opens navigation and focuses first link');
+  const menu = await evaluate("(() => { const r = document.querySelector('#nav-links').getBoundingClientRect(); return { bottom: r.bottom, top: r.top }; })()");
+  assert.ok(menu.bottom <= 480 && menu.top >= 0, 'open navigation fits viewport');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await eventually(() => evaluate("document.querySelector('#nav-toggle').getAttribute('aria-expanded') === 'false' && document.activeElement.id === 'nav-toggle' && getComputedStyle(document.querySelector('#nav-links')).display === 'none'"), 'Escape closes navigation and restores focus');
+  await send('Page.navigate', { url: `http://127.0.0.1:${port}/contact/` });
+  await eventually(() => evaluate("location.pathname === '/contact/' && document.querySelector('#theme-picker')?.value === 'dark' && document.documentElement.dataset.theme === 'dark'"), 'stored theme on contact');
+  console.log('PASS header: 15 viewport/theme combinations, keyboard disclosure and cross-route persistence');
+
   console.log(`PASS Chromium motion smoke: responsive, reduced-motion teardown/restart, content visible; bundle ${bytes} bytes`);
 } finally {
   socket?.close();
